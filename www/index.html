@@ -1,0 +1,114 @@
+function closeModalOnBg(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function saveTask() {
+      const id = document.getElementById('editTaskId').value;
+      const title = document.getElementById('fTitle').value.trim();
+      const category = document.getElementById('fCategory').value;
+      const priority = document.getElementById('fPriority').value;
+      const dueDate = document.getElementById('fDueDate').value;
+      const note = document.getElementById('fNote').value.trim();
+
+      if (!title) {
+        alert('กรุณากรอกชื่องานที่ต้องทำ');
+        return;
+      }
+
+      if (id) {
+        const idx = tasks.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          tasks[idx] = { ...tasks[idx], title, category, priority, dueDate, note };
+          showToast('แก้ไขรายการแล้ว');
+        }
+      } else {
+        tasks.unshift({
+          id: Date.now().toString(),
+          title,
+          category,
+          priority,
+          dueDate,
+          note,
+          done: false
+        });
+        showToast('เพิ่มงานใหม่แล้ว');
+      }
+
+      closeModal('taskModal');
+      saveStorage();
+    }
+
+    function toggleTask(id) {
+      const t = tasks.find(item => item.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      saveStorage();
+    }
+
+    function deleteTask(id) {
+      if (!confirm('ต้องการลบรายการนี้หรือไม่?')) return;
+      tasks = tasks.filter(item => item.id !== id);
+      showToast('ลบรายการแล้ว');
+      saveStorage();
+    }
+
+    function clearCompleted() {
+      const count = tasks.filter(t => t.done).length;
+      if (count === 0) {
+        showToast('ไม่มีงานที่เสร็จแล้ว');
+        return;
+      }
+      if (!confirm(`ต้องการล้างงานที่เสร็จแล้ว ${count} รายการหรือไม่?`)) return;
+      tasks = tasks.filter(t => !t.done);
+      showToast('ล้างงานที่เสร็จแล้ว');
+      saveStorage();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `checklist-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดไฟล์สำรองแล้ว');
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported)) throw new Error('Invalid format');
+          tasks = imported;
+          saveStorage();
+          closeModal('backupModal');
+          showToast('นำเข้าข้อมูลเรียบร้อย');
+        } catch (err) {
+          alert('ไฟล์สำรองไม่ถูกต้อง');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function formatShortDate(dateStr) {
+      const [y, m, d] = dateStr.split('-');
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      return `${Number(d)} ${months[Number(m) - 1]}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    setThaiDate();
+    renderTasks();
+  </script>
+</body>
+</html>
